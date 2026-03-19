@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Nomeações - CMC</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root { --cmc-blue: #004a8d; }
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', sans-serif; }
+        
+        /* Interface do Sistema */
+        .navbar-cmc { background: white; border-bottom: 4px solid var(--cmc-blue); padding: 10px 0; margin-bottom: 30px; }
+        .logo-img { height: 65px; width: auto; }
+        .card-form { border: none; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.08); padding: 35px; background: white; }
+        .titulo-sessao { color: var(--cmc-blue); font-weight: 800; text-transform: uppercase; border-left: 5px solid var(--cmc-blue); padding-left: 15px; margin-bottom: 25px; }
+
+        /* Configuração do PDF para Impressão */
+        #modeloDocumento { 
+            display: none; 
+            width: 210mm; 
+            background: white;
+            font-family: "Times New Roman", Times, serif; 
+            color: black; 
+        }
+        .pdf-margem-externa {
+            border: 1px solid #000; /* Borda fina solicitada */
+            margin: 10mm;
+            padding: 15mm;
+            min-height: 265mm;
+        }
+        .pdf-header { text-align: center; margin-bottom: 30px; }
+        .pdf-logo { width: 140px; margin-bottom: 10px; }
+        .pdf-titulo { font-size: 14pt; font-weight: bold; text-decoration: underline; display: block; margin: 15px 0; text-transform: uppercase; text-align: center; }
+        .texto-justificado { text-align: justify; text-indent: 50px; font-size: 12pt; line-height: 1.6; }
+        
+        .bloco-dados { 
+            border: 1px solid #ccc; /* Margem nos blocos de informações */
+            padding: 20px; 
+            margin: 30px 0; 
+        }
+        .bloco-dados p { margin-bottom: 10px; font-size: 12pt; }
+        .dado-preenchido { font-weight: bold; } /* Apenas informações preenchidas em negrito */
+
+        .area-assinatura { margin-top: 80px; text-align: center; }
+        .linha-assinatura { border-top: 1px solid black; width: 300px; margin: 0 auto 5px auto; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar-cmc">
+    <div class="container d-flex align-items-center justify-content-between">
+        <img src="brasao_cmc.png" alt="Câmara Municipal de Curitiba" class="logo-img"> 
+        <h4 class="mb-0 fw-bold">Gestão de Nomeações [Formulário 1]</h4> [cite: 2, 3]
+    </div>
+</nav>
+
+<div class="container pb-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="card-form">
+                <h5 class="titulo-sessao">Dados da Indicação</h5> [cite: 3]
+                
+                <form id="formNomeacao" class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">O(A) Vereador(a)</label> [cite: 5, 16]
+                        <input type="text" id="v_vereador" class="form-control" required>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Pessoa Indicada</label> [cite: 6, 8]
+                        <input type="text" id="v_nome" class="form-control" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Lotação</label> [cite: 9]
+                        <select id="v_lotacao" class="form-select" onchange="filtrarCargos()" required>
+                            <option value="">Carregando lotações...</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Cargo</label> [cite: 10, 11]
+                        <select id="v_cargo" class="form-select" onchange="vincularSimbolo()" required>
+                            <option value="">Selecione a lotação primeiro</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Símbolo</label> [cite: 11]
+                        <input type="text" id="v_simbolo" class="form-control bg-light" readonly>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Data de Nomeação</label> [cite: 12]
+                        <input type="date" id="v_data_inicio" class="form-control" required>
+                    </div>
+
+                    <div class="col-12 mt-5 text-end">
+                        <button type="button" onclick="processarEnvio()" class="btn btn-primary btn-lg px-5">
+                            <i class="bi bi-file-pdf"></i> Gerar PDF e Salvar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modeloDocumento">
+    <div class="pdf-margem-externa">
+        <div class="pdf-header">
+            <img src="brasao_cmc.png" class="pdf-logo"> 
+            <div style="font-size: 14pt; font-weight: bold;">Câmara Municipal de Curitiba</div> 
+            <div style="font-size: 11pt;">Formulário 1</div> [cite: 2]
+            <span class="pdf-titulo">INDICAÇÃO PARA NOMEAÇÃO EM CARGO EM COMISSÃO</span> [cite: 3]
+        </div>
+
+        <p style="font-weight: bold; margin-top: 30px;">EXCELENTÍSSIMO SENHOR PRESIDENTE DA COMISSÃO EXECUTIVA</p> [cite: 4]
+
+        <div class="texto-justified">
+            O (A) Vereador(a) <span id="p_vereador" class="dado-preenchido"></span> [cite: 5] indica a pessoa abaixo identificada, 
+            qualificada conforme dados apontados no Formulário 2 em anexo, para exercer Cargo em Comissão da Estrutura de Apoio à Atividade Político Parlamentar desta Câmara Municipal. [cite: 6, 7]
+        </div>
+
+        <div class="bloco-dados">
+            <p>Nome: <span id="p_nome" class="dado-preenchido"></span></p> [cite: 8]
+            <p>Lotação: <span id="p_lotacao" class="dado-preenchido"></span></p> [cite: 9]
+            <p>Cargo: <span id="p_cargo" class="dado-preenchido"></span> &nbsp;&nbsp;&nbsp; 
+               Símbolo: CC - <span id="p_simbolo" class="dado-preenchido"></span></p> [cite: 10, 11]
+            <p>Nomear a partir de: <span id="p_data" class="dado-preenchido"></span></p> [cite: 12]
+        </div>
+
+        <div style="text-align: right; margin-top: 60px; font-size: 12pt;">
+            Curitiba, <span id="p_hoje"></span>. [cite: 14]
+        </div>
+
+        <div class="area-assinatura">
+            <div class="linha-assinatura"></div> [cite: 16]
+            <strong>Assinatura do Vereador</strong> [cite: 16]
+        </div>
+    </div>
+</div>
+
+<script>
+    // LINKS DE INTEGRAÇÃO (SUBSTITUA PELOS SEUS)
+    const URL_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTfbQGQlpSRzsc_RJ4BaZ-qjgJvcA6qduKX5EmgKSqVyNTzPcxvLJviA0JF0J3D1zf5Y7D8XZ5GctEc/pub?gid=0&single=true&output=csv'; // Deve terminar em output=csv
+    const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbycp8o_ASHp5EO3DKEuk6F6It8bdybdfQzcWbSEpA6cmpFv9Qa6yWac4ZRUn0tBiJlCxQ/exec'; // Deve terminar em /exec
+
+    let db_cargos = [];
+
+    async function inicializarSistema() {
+        try {
+            const res = await fetch(URL_CSV);
+            const csv = await res.text();
+            const linhas = csv.split(/\r?\n/).slice(1);
+            
+            db_cargos = linhas.map(l => {
+                const col = l.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                return {
+                    lot: col[0]?.replace(/"/g, '').trim(),
+                    car: col[1]?.replace(/"/g, '').trim(),
+                    sim: col[2]?.replace(/"/g, '').trim()
+                };
+            }).filter(i => i.lot);
+
+            const selectLot = document.getElementById('v_lotacao');
+            const lotacoes = [...new Set(db_cargos.map(i => i.lot))];
+            selectLot.innerHTML = '<option value="">Selecione...</option>';
+            lotacoes.forEach(l => selectLot.innerHTML += `<option value="${l}">${l}</option>`);
+        } catch (e) { console.error("Erro ao carregar dados", e); }
+    }
+
+    function filtrarCargos() {
+        const lot = document.getElementById('v_lotacao').value;
+        const selCar = document.getElementById('v_cargo');
+        selCar.innerHTML = '<option value="">Selecione...</option>';
+        db_cargos.filter(i => i.lot === lot).forEach(i => {
+            selCar.innerHTML += `<option value="${i.car}">${i.car}</option>`;
+        });
+        document.getElementById('v_simbolo').value = "";
+    }
+
+    function vincularSimbolo() {
+        const lot = document.getElementById('v_lotacao').value;
+        const car = document.getElementById('v_cargo').value;
+        const reg = db_cargos.find(i => i.lot === lot && i.car === car);
+        document.getElementById('v_simbolo').value = reg ? reg.sim : "";
+    }
+
+    async function processarEnvio() {
+        if(!document.getElementById('formNomeacao').checkValidity()) return alert("Preencha todos os campos.");
+
+        // Dados para o PDF
+        document.getElementById('p_vereador').innerText = document.getElementById('v_vereador').value;
+        document.getElementById('p_nome').innerText = document.getElementById('v_nome').value;
+        document.getElementById('p_lotacao').innerText = document.getElementById('v_lotacao').value;
+        document.getElementById('p_cargo').innerText = document.getElementById('v_cargo').value;
+        document.getElementById('p_simbolo').innerText = document.getElementById('v_simbolo').value;
+        
+        const dt = new Date(document.getElementById('v_data_inicio').value);
+        document.getElementById('p_data').innerText = dt.toLocaleDateString('pt-BR', {timeZone: 'UTC'});
+        document.getElementById('p_hoje').innerText = new Date().toLocaleDateString('pt-BR', {day:'numeric', month:'long', year:'numeric'});
+
+        // Gerar PDF
+        const doc = document.getElementById('modeloDocumento');
+        doc.style.display = 'block';
+        const opt = { 
+            margin: 0, 
+            filename: `Nomeacao_CMC_${document.getElementById('v_nome').value}.pdf`,
+            html2canvas: { scale: 2, useCORS: true }, // useCORS permite ler a logo do GitHub
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(doc).save().then(async () => {
+            doc.style.display = 'none';
+            // Enviar para Planilha via Apps Script
+            const dados = {
+                vereador: document.getElementById('v_vereador').value,
+                nomeado: document.getElementById('v_nome').value,
+                lotacao: document.getElementById('v_lotacao').value,
+                cargo: document.getElementById('v_cargo').value,
+                simbolo: document.getElementById('v_simbolo').value,
+                dataInicio: document.getElementById('v_data_inicio').value
+            };
+            await fetch(URL_SCRIPT, { method: 'POST', mode: 'no-cors', body: JSON.stringify(dados) });
+            alert("PDF Gerado e Dados Salvos!");
+        });
+    }
+
+    window.onload = inicializarSistema;
+</script>
+</body>
+</html>
